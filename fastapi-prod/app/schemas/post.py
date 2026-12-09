@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class PostCreate(BaseModel):
     title: str = Field(min_length=3, max_length=100)
     content: str = Field(min_length=1)
-    author_id: int
+    author_id: int | None = None
 
 class PostResponse(BaseModel):
     id: int

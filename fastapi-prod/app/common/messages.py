@@ -7,6 +7,7 @@ class ErrorMessages:
     # Posts
     POST_NOT_FOUND = "Post not found"
     POST_FORBIDDEN = "You do not have permission to modify this post"
+    POST_ALREADY_EXISTS = "Post with title already exists"
 
     # Generic
     INTERNAL_SERVER_ERROR = "An unexpected error occurred"

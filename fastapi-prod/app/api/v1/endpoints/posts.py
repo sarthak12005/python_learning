@@ -18,6 +18,6 @@ async def create_post(
     return await post_service.create_post(db=db, current_user=current_user, payload=payload)
 
 
-@router.get("/", response_model=list[PostResponse])
-async def get_posts(db: AsyncSession = Depends(get_db)):
-    return await post_service.list_posts(db=db)
+@router.get("/", response_model=list[PostResponse], status_code=status.HTTP_200_OK)
+async def get_posts(db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return await post_service.list_posts(db=db, current_user=current_user)

@@ -74,6 +74,10 @@ class PostNotFoundError(NotFoundException):
     def __init__(self, message: str = ErrorMessages.POST_NOT_FOUND) -> None:
         super().__init__(message=message, error_code="POST_NOT_FOUND")
 
+class PostAlreadyExistsError(ConflictException):
+    def __init__(self, message: str = ErrorMessages.POST_ALREADY_EXISTS) -> None:
+        super().__init__(message=message, error_code="POST_ALREADY_EXISTS")
+
 
 class InvalidCredentialsError(UnauthorizedException):
     def __init__(self, message: str = ErrorMessages.INVALID_CREDENTIALS) -> None:
