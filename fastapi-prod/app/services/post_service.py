@@ -13,7 +13,6 @@ async def create_post(db: AsyncSession, current_user: User, payload: PostCreate)
     if result.scalars().first():
         raise PostAlreadyExistsError()
     
-
     post = Post(
         title=payload.title,
         content=payload.content,

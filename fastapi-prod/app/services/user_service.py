@@ -1,10 +1,14 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import InvalidCredentialsError, UserAlreadyExistsError
+from app.core.exceptions import (
+    InvalidCredentialsError,
+    UserAlreadyExistsError,
+    UserNotFoundError,
+)
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user import User
-from app.schemas.user import TokenResponse, UserCreate, UserLogin
+from app.schemas.user import TokenResponse, UserCreate, UserLogin, UserUpdate
 
 
 async def create_user(db: AsyncSession, payload: UserCreate) -> User:
@@ -41,3 +45,30 @@ async def authenticate_user(db: AsyncSession, payload: UserLogin) -> TokenRespon
 async def get_users(db: AsyncSession) -> list[User]:
     result = await db.execute(select(User).order_by(User.id.desc()))
     return list(result.scalars().all())
+
+async def update_users(db: AsyncSession, current_user: User, payload: UserUpdate) -> User:
+    """Update the current user's profile fields."""
+    result = await db.execute(select(User).where(User.id == current_user.id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise UserNotFoundError()
+
+    update_data = payload.model_dump(exclude_unset=True)
+
+    if "email" in update_data and update_data["email"] != user.email:
+        existing = await db.scalar(select(User).where(User.email == update_data["email"]))
+        if existing:
+            raise UserAlreadyExistsError()
+        user.email = update_data["email"]
+
+    if "full_name" in update_data:
+        user.full_name = update_data["full_name"]
+
+    if "password" in update_data:
+        user.hashed_password = hash_password(update_data["password"])
+
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
