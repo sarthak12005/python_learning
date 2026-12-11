@@ -12,7 +12,6 @@ class UserCreate(BaseModel):
 class UserUpdate(BaseModel):
     email: EmailStr | None = None
     full_name: str | None = Field(default=None, min_length=2, max_length=100)
-    password: str | None = Field(default=None, min_length=8)
 
 
 class UserLogin(BaseModel):

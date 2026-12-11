@@ -64,9 +64,6 @@ async def update_users(db: AsyncSession, current_user: User, payload: UserUpdate
     if "full_name" in update_data:
         user.full_name = update_data["full_name"]
 
-    if "password" in update_data:
-        user.hashed_password = hash_password(update_data["password"])
-
     await db.commit()
     await db.refresh(user)
     return user
