@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import PostAlreadyExistsError
 from app.models.post import Post
 from app.models.user import User
-from app.schemas.post import PostCreate
+from app.schemas.post import PostCreate, PostUpdate
 
 
 async def create_post(
@@ -54,3 +54,19 @@ async def list_posts(
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def update_posts(
+    db: AsyncSession,
+    current_user: User,
+    update_payload: PostUpdate
+) -> Post:
+    smt = select(Post).where(Post.id == update_payload.post_id, Post.author_id == current_user.id,)
+    post = await db.scalar(smt)
+    if post is None:
+        raise PostNotFoundError()
+
+    post.content = update_payload.content
+    await db.commit()
+    await db.refresh(Post)
+    return post

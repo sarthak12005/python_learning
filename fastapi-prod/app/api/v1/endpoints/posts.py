@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.post import PostCreate, PostResponse
+from app.schemas.post import PostCreate, PostResponse, PostUpdate
 from app.services import post_service
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
@@ -35,4 +35,17 @@ async def get_posts(
         current_user=current_user,
         limit=limit,
         offset=offset,
+    )
+
+
+@router.patch("/", response_model=PostResponse, status_code=status.HTTP_200_OK)
+async def update_posts(
+    payload: PostUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    return await post_service.update_posts(
+        db=db,
+        current_user=current_user,
+        update_payload=payload,
     )
