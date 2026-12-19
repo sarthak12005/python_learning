@@ -1,12 +1,17 @@
+import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
-from sqlalchemy import text
-from app.api.v1.endpoints import users, posts
-from app.core.config import get_settings
-from app.db.session import engine
-from fastapi.responses import JSONResponse
-from app.core.exceptions import AppException
+from time import perf_counter
 
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from app.api.v1.endpoints import posts, users
+from app.core.config import get_settings
+from app.core.exceptions import AppException
+from app.db.session import engine
+
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 @asynccontextmanager
@@ -25,6 +30,29 @@ def create_app() -> FastAPI:
         redoc_url=None,
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def request_logging_middleware(request: Request, call_next):
+        start_time = perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception(
+                "HTTP %s %s failed after %.2f ms",
+                request.method,
+                request.url.path,
+                (perf_counter() - start_time) * 1000,
+            )
+            raise
+
+        logger.info(
+            "HTTP %s %s -> %s (%.2f ms)",
+            request.method,
+            request.url.path,
+            response.status_code,
+            (perf_counter() - start_time) * 1000,
+        )
+        return response
 
     @app.exception_handler(AppException)
     async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
