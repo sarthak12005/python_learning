@@ -6,21 +6,24 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1.endpoints import posts, users
+from app.api.v1.endpoints import jobs, posts, users
 from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.db.session import engine
+from app.workers.queue import close_arq_pool, init_arq_pool
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: verify PostgreSQL connection is reachable
+    # Startup: verify PostgreSQL connection and initialize Redis task queue
     async with engine.begin() as conn:
         await conn.execute(text("SELECT 1"))
+    app.state.arq_pool = await init_arq_pool()
     yield
-    # Shutdown: cleanly close connection pool
+    # Shutdown: cleanly close Redis pool and DB connection pool
+    await close_arq_pool(getattr(app.state, "arq_pool", None))
     await engine.dispose()
 
 def create_app() -> FastAPI:
@@ -67,10 +70,15 @@ def create_app() -> FastAPI:
     # Register versioned routers
     app.include_router(users.router, prefix="/api/v1")
     app.include_router(posts.router, prefix="/api/v1")
+    app.include_router(jobs.router, prefix="/api/v1")
 
     @app.get("/health", tags=["System"])
-    async def health_check():
-        return {"status": "ok"}
+    async def health_check(request: Request):
+        queue_ok = getattr(request.app.state, "arq_pool", None) is not None
+        return {
+            "status": "ok",
+            "queue": "ok" if queue_ok else "unavailable",
+        }
 
     return app
 

@@ -1,5 +1,6 @@
 from typing import Annotated
 
+from arq.connections import ArqRedis
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,6 +9,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.post import PostCreate, PostResponse, PostUpdate
 from app.services import post_service
+from app.workers.queue import enqueue_task, get_task_queue
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
 
@@ -17,10 +19,18 @@ async def create_post(
     payload: PostCreate,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    queue: Annotated[ArqRedis | None, Depends(get_task_queue)],
 ):
-    return await post_service.create_post(
+    post = await post_service.create_post(
         db=db, current_user=current_user, payload=payload
     )
+    await enqueue_task(
+        queue,
+        "process_post_published_task",
+        post.id,
+        current_user.id,
+    )
+    return post
 
 
 @router.get("/", response_model=list[PostResponse], status_code=status.HTTP_200_OK)
