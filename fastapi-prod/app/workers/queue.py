@@ -14,7 +14,11 @@ logger = logging.getLogger(__name__)
 def get_redis_settings() -> RedisSettings:
     """Build ARQ RedisSettings from the configured REDIS_URL."""
     settings = get_settings()
-    return RedisSettings.from_dsn(settings.REDIS_URL)
+    redis_settings = RedisSettings.from_dsn(settings.REDIS_URL)
+    if settings.DEBUG:
+        redis_settings.conn_retries = 0
+        redis_settings.conn_timeout = 1
+    return redis_settings
 
 
 async def init_arq_pool() -> ArqRedis | None:
