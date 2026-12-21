@@ -8,7 +8,8 @@ engine = create_async_engine(
     settings.DATABASE_URL,
     pool_size=10,
     max_overflow=20,
-    pool_pre_ping=True,  # Verifies connection health before checkout
+    pool_pre_ping=True,
+    echo=True  # Verifies connection health before checkout
 )
 
 AsyncSessionLocal = async_sessionmaker(
