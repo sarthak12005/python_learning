@@ -9,5 +9,8 @@ class ErrorMessages:
     POST_FORBIDDEN = "You do not have permission to modify this post"
     POST_ALREADY_EXISTS = "Post with title already exists"
 
+    # Patients
+    PATIENT_NOT_FOUND = "Patient not found"
+
     # Generic
     INTERNAL_SERVER_ERROR = "An unexpected error occurred"
