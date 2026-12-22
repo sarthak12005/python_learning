@@ -79,6 +79,11 @@ class PostAlreadyExistsError(ConflictException):
         super().__init__(message=message, error_code="POST_ALREADY_EXISTS")
 
 
+class PatientNotFoundError(NotFoundException):
+    def __init__(self, message: str = ErrorMessages.PATIENT_NOT_FOUND) -> None:
+        super().__init__(message=message, error_code="PATIENT_NOT_FOUND")
+
+
 class InvalidCredentialsError(UnauthorizedException):
     def __init__(self, message: str = ErrorMessages.INVALID_CREDENTIALS) -> None:
         super().__init__(message=message, error_code="INVALID_CREDENTIALS")

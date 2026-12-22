@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1.endpoints import jobs, posts, users
+from app.api.v1.endpoints import jobs, patients, posts, users
 from app.core.config import get_settings
 from app.core.exceptions import AppException
 from app.db.session import engine
@@ -70,6 +70,7 @@ def create_app() -> FastAPI:
     # Register versioned routers
     app.include_router(users.router, prefix="/api/v1")
     app.include_router(posts.router, prefix="/api/v1")
+    app.include_router(patients.router, prefix="/api/v1")
     app.include_router(jobs.router, prefix="/api/v1")
 
     @app.get("/health", tags=["System"])
